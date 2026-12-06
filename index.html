@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>책갈피</title>
+<style>
+  :root{
+    --bg:#f4efe6; --ink:#1d1b18; --mute:#7a7367; --line:#d9d1c2; --accent:#8a3b2a;
+    --font:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+    --serif:"Apple Myungjo","Noto Serif KR","Songti SC",serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--font)}
+  body{transition:filter .6s,background .6s}
+  body.gray{filter:grayscale(1)}
+  body.dark{--bg:#000;--ink:#e8e4da;--mute:#6f6a60;--line:#26241f;--accent:#c9b98f}
+  main{max-width:480px;margin:0 auto;min-height:100%;padding:calc(env(safe-area-inset-top) + 28px) 24px calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column}
+  section[hidden]{display:none}
+  section{flex:1;display:flex;flex-direction:column}
+  h1{font-size:15px;letter-spacing:.2em;color:var(--mute);font-weight:600;margin:0 0 4px}
+  .big{font-size:34px;line-height:1.25;font-weight:700;margin:12px 0 8px;letter-spacing:-.02em}
+  .sub{color:var(--mute);font-size:15px;line-height:1.6;margin:0}
+  .quote{font-family:var(--serif);margin:32px 0 0;padding-left:16px;border-left:2px solid var(--accent)}
+  .quote b{display:block;font-size:26px;letter-spacing:.06em;font-weight:600}
+  .quote span{display:block;margin-top:6px;font-size:13px;color:var(--mute);line-height:1.6;font-family:var(--font)}
+  .spacer{flex:1}
+  button{font:inherit;border:0;cursor:pointer}
+  .cta{width:100%;padding:22px;border-radius:18px;font-size:22px;font-weight:700;background:var(--ink);color:var(--bg)}
+  .cta:active{transform:scale(.98)}
+  .ghost{width:100%;padding:14px;margin-top:10px;border-radius:14px;background:transparent;color:var(--mute);font-size:15px;border:1px solid var(--line)}
+  .ghost:disabled{opacity:.45;cursor:not-allowed}
+  .link{background:none;color:var(--mute);font-size:13px;padding:10px;margin-top:6px;text-decoration:underline;text-underline-offset:3px}
+  .stats{display:flex;gap:12px;margin-top:28px}
+  .stat{flex:1;border:1px solid var(--line);border-radius:16px;padding:14px}
+  .stat b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+  .stat span{font-size:12px;color:var(--mute)}
+  ul.check{list-style:none;padding:0;margin:28px 0 0}
+  ul.check li{display:flex;align-items:center;gap:14px;padding:16px 4px;border-bottom:1px solid var(--line);font-size:18px;cursor:pointer}
+  ul.check .box{width:26px;height:26px;border-radius:8px;border:2px solid var(--mute);display:grid;place-items:center;font-size:16px;color:transparent}
+  ul.check li.on{color:var(--mute);text-decoration:line-through}
+  ul.check li.on .box{background:var(--accent);border-color:var(--accent);color:#fff}
+  .timer{font-size:64px;font-weight:200;font-variant-numeric:tabular-nums;text-align:center;margin:40px 0 0;letter-spacing:-.02em}
+  .ring{width:140px;height:140px;border-radius:50%;margin:48px auto 0;border:2px solid var(--accent);animation:breathe 5s ease-in-out infinite}
+  @keyframes breathe{0%,100%{transform:scale(.7);opacity:.5}50%{transform:scale(1);opacity:1}}
+  .center{text-align:center}
+  label.row{display:flex;justify-content:space-between;align-items:center;padding:16px 0;border-bottom:1px solid var(--line);font-size:17px}
+  input[type=time]{font:inherit;font-size:20px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:8px 10px;border-radius:10px}
+  .note{font-size:13px;color:var(--mute);line-height:1.6;margin-top:14px}
+  .pending{margin-top:14px;padding:12px 14px;border-radius:12px;background:rgba(138,59,42,.1);font-size:14px;line-height:1.5}
+  .sim{position:fixed;top:6px;right:8px;font-size:11px;color:var(--mute);opacity:.7}
+</style>
+</head>
+<body>
+<main>
+
+  <!-- 평소 -->
+  <section id="s-idle" hidden>
+    <h1>책갈피</h1>
+    <div class="big" id="idle-title">오늘은 평일이에요</div>
+    <p class="sub" id="idle-sub"></p>
+    <div class="stats">
+      <div class="stat"><b id="st-streak">0</b><span>지킨 밤 (연속)</span></div>
+      <div class="stat"><b id="st-read">0</b><span>이번 주 읽은 분</span></div>
+    </div>
+    <p class="note">평일 밤은 출근 시각이 대신 지켜줍니다.<br>금·토·일 저녁 8시부터 책갈피가 그 일을 이어받습니다.</p>
+    <div class="spacer"></div>
+    <button class="cta" id="idle-read">책 펴기</button>
+    <button class="link center" data-open="settings">시간 설정</button>
+  </section>
+
+  <!-- 20:00 책 읽는 시간 -->
+  <section id="s-book" hidden>
+    <h1 id="book-clock"></h1>
+    <div class="big">책 읽는 시간</div>
+    <p class="sub">잠금을 풀 때마다 다시 정하는 거라서,<br>가장 큰 버튼은 해야 할 일로 두었어요.</p>
+    <div class="quote"><b>韋編三絕</b><span>위편삼절 — 공자가 죽간을 엮은 가죽 끈이 세 번 끊어지도록 책을 읽었다.</span></div>
+    <div class="spacer"></div>
+    <button class="cta" id="book-read">책 펴기</button>
+    <button class="ghost" id="book-yt">유튜브 열기</button>
+    <button class="link center" data-open="settings">시간 설정</button>
+  </section>
+
+  <!-- 유튜브 10초 대기 -->
+  <section id="s-gate" hidden>
+    <h1>잠깐</h1>
+    <div class="big center" id="gate-count">10</div>
+    <div class="ring"></div>
+    <p class="sub center" style="margin-top:28px">경고문은 읽고 넘기면 그만이지만<br>10초는 어쨌든 기다려야 합니다.</p>
+    <div class="spacer"></div>
+    <button class="cta" id="gate-read">책 펴기</button>
+    <button class="ghost" id="gate-close">닫기</button>
+    <button class="ghost" id="gate-go" disabled>그래도 열기</button>
+  </section>
+
+  <!-- 읽기 타이머 -->
+  <section id="s-reading" hidden>
+    <h1>읽는 중</h1>
+    <div class="timer" id="read-timer">00:00</div>
+    <p class="sub center" style="margin-top:12px">화면은 켜 두어도 좋고, 덮어 두어도 좋아요.<br>돌아오면 시간이 이어집니다.</p>
+    <div class="spacer"></div>
+    <button class="cta" id="read-stop">그만 읽기</button>
+  </section>
+
+  <!-- 21:30 잘 준비 -->
+  <section id="s-prep" hidden>
+    <h1 id="prep-clock"></h1>
+    <div class="big">잘 준비</div>
+    <p class="sub">하나씩 누르세요. 마지막 항목은 잠들기까지 걸리는 시간을 줄여준다고 합니다.</p>
+    <ul class="check" id="prep-list"></ul>
+    <div class="quote"><b>日中則移 月滿則虧</b><span>일중즉이 월만즉휴 — 해도 중천에 오르면 기울고, 달도 차면 이지러진다. 오늘은 여기까지.</span></div>
+    <div class="spacer"></div>
+    <button class="link center" data-open="settings">시간 설정</button>
+  </section>
+
+  <!-- 22:00~ 잘 시간 -->
+  <section id="s-sleep" hidden>
+    <h1>잘 시간</h1>
+    <div class="big" id="sleep-hours">—</div>
+    <p class="sub" id="sleep-sub"></p>
+    <div class="spacer"></div>
+    <button class="cta" id="sleep-down">내려놓기</button>
+    <button class="ghost" id="sleep-urgent" disabled>급한 일 5분 (22)</button>
+    <button class="link center" data-open="settings">시간 설정</button>
+  </section>
+
+  <!-- 급한 일 5분 -->
+  <section id="s-urgent" hidden>
+    <h1>급한 일</h1>
+    <div class="timer" id="urgent-timer">05:00</div>
+    <p class="sub center" style="margin-top:12px">끝나면 바로 내려놓으세요.</p>
+    <div class="spacer"></div>
+    <button class="cta" id="urgent-done">끝났어요 · 내려놓기</button>
+  </section>
+
+  <!-- 내려놓음 -->
+  <section id="s-down" hidden>
+    <div class="spacer"></div>
+    <p class="sub center" id="down-msg" style="opacity:.55"></p>
+    <div class="spacer"></div>
+  </section>
+
+  <!-- 아침 카드 -->
+  <section id="s-morning" hidden>
+    <h1>좋은 아침</h1>
+    <div class="big" id="morning-title"></div>
+    <p class="sub" id="morning-sub"></p>
+    <div class="stats">
+      <div class="stat"><b id="mo-last">—</b><span>어젯밤 마지막으로 본 시각</span></div>
+      <div class="stat"><b id="mo-streak">0</b><span>지킨 밤 (연속)</span></div>
+    </div>
+    <div class="spacer"></div>
+    <button class="cta" id="morning-ok">확인</button>
+  </section>
+
+  <!-- 설정 -->
+  <section id="s-settings" hidden>
+    <h1>시간 설정</h1>
+    <div class="big">바꾸려면 하루를 기다려야 해요</div>
+    <p class="sub">변경한 시간은 24시간 뒤에 적용됩니다.<br>금요일 밤의 내가 고칠 수 없게요.</p>
+    <div style="margin-top:20px">
+      <label class="row">책 읽는 시간 <input type="time" id="in-book"></label>
+      <label class="row">잘 준비 <input type="time" id="in-prep"></label>
+      <label class="row">잘 시간 <input type="time" id="in-sleep"></label>
+    </div>
+    <div id="set-pending"></div>
+    <div id="set-err" class="note" style="color:var(--accent)"></div>
+    <div id="set-lock" class="quote" hidden><b>皆沉船 破釜甑</b><span>개침선 파부증 — 배를 가라앉히고 솥을 깨뜨려 돌아갈 길을 끊었다. 밤에는 시간을 고칠 수 없어요.</span></div>
+    <div class="spacer"></div>
+    <button class="cta" id="set-save">바꾸기 (24시간 뒤 적용)</button>
+    <button class="ghost" id="set-back">돌아가기</button>
+  </section>
+
+</main>
+<div class="sim" id="sim"></div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const KEY = 'chaekgalpi.v1';
+const DEFAULTS = { book: 20*60, prep: 21*60+30, sleep: 22*60 };
+const WAKE = 6*60;                 // 아침 알람 (고정)
+const DAYS = [5,6,0];              // 금·토·일
+const URGENT_WAIT = 22, URGENT_LEN = 300, GATE_WAIT = 10, GRACE = 30;
+const PREP_ITEMS = ['가습기 켜기','조명 낮추기','내일 할 일 종이에 한 줄'];
+
+/* ---------- 시간 (테스트용 ?t=2026-12-04T22:10) ---------- */
+const q = new URLSearchParams(location.search).get('t');
+const offset = q ? Date.parse(q) - Date.now() : 0;
+const now = () => new Date(Date.now() + offset);
+if (q) $('sim').textContent = '시뮬레이션 ' + q.replace('T',' ');
+
+/* ---------- 저장소 ---------- */
+let S = load();
+function load(){
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) return Object.assign(blank(), s); } catch(e){}
+  return blank();
+}
+function blank(){ return { times:{...DEFAULTS}, pending:null, visits:[], downs:{}, urgent:[], reads:[], prep:{}, morningSeen:'' }; }
+function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
+
+/* ---------- 유틸 ---------- */
+const pad = n => String(n).padStart(2,'0');
+const hm = m => pad(Math.floor(m/60)) + ':' + pad(m%60);
+const minOf = d => d.getHours()*60 + d.getMinutes();
+const ymd = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const nightKey = ts => ymd(new Date(ts - 6*3600e3));   // 새벽 6시 이전은 전날 밤
+const mmss = s => pad(Math.floor(s/60)) + ':' + pad(s%60);
+const parseHM = v => { const [h,m] = v.split(':').map(Number); return h*60+m; };
+const WD = ['일','월','화','수','목','금','토'];
+
+/* ---------- 설정 24h 지연 적용 ---------- */
+function applyPending(){
+  if (S.pending && now().getTime() >= S.pending.at){ S.times = S.pending.times; S.pending = null; save(); }
+}
+
+/* ---------- 모드 판정 ---------- */
+function mode(d = now()){
+  const t = minOf(d), T = S.times;
+  const nightDay = t < WAKE ? (d.getDay()+6)%7 : d.getDay();
+  if (!DAYS.includes(nightDay)) return 'idle';
+  if (t >= T.sleep || t < WAKE) return 'sleep';
+  if (t >= T.prep) return 'prep';
+  if (t >= T.book) return 'book';
+  return 'idle';
+}
+const isNightLocked = (d = now()) => { const t = minOf(d); return t >= S.times.book || t < WAKE; };
+
+/* ---------- 기록 / 연속 일수 ---------- */
+function logVisit(){
+  const d = now(), t = minOf(d);
+  if (t >= S.times.book || t < WAKE){ S.visits.push(d.getTime()); S.visits = S.visits.slice(-400); save(); }
+}
+function lastSeen(key){
+  let m = 0;
+  for (const ts of S.visits) if (nightKey(ts) === key && ts > m) m = ts;
+  return m;
+}
+function kept(key){
+  if (!S.downs[key]) return false;
+  const ls = lastSeen(key); if (!ls) return false;
+  const limit = new Date(ls); const lm = minOf(new Date(ls));
+  const sleepM = S.times.sleep;
+  const m = lm < WAKE ? lm + 1440 : lm;
+  return m <= sleepM + GRACE;
+}
+function streak(){
+  const d = now(); let key = nightKey(d.getTime());
+  // 아침(6시 이후)이면 지난밤부터, 밤이면 오늘 밤은 아직 진행 중
+  const cur = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  cur.setDate(cur.getDate() - 1);
+  let n = 0;
+  for (let i=0; i<60; i++){
+    if (DAYS.includes(cur.getDay())){
+      if (kept(ymd(cur))) n++; else break;
+    }
+    cur.setDate(cur.getDate() - 1);
+  }
+  // 진행 중인 밤이 이미 내려놓음으로 확정된 경우 포함
+  if (mode(d) === 'sleep' || minOf(d) < WAKE){
+    const k = nightKey(d.getTime());
+    if (S.downs[k] && kept(k)) n++;
+  }
+  return n;
+}
+function weekReadMin(){
+  const d = now(); const mon = new Date(d); mon.setHours(0,0,0,0); mon.setDate(mon.getDate() - ((d.getDay()+6)%7));
+  return Math.round(S.reads.filter(r => r.at >= mon.getTime()).reduce((a,r)=>a+r.sec,0)/60);
+}
+
+/* ---------- 화면 전환 ---------- */
+let overlay = null;   // gate | reading | urgent | down | settings | morning
+let urgentUntil = 0, gateStart = 0, readStart = 0, sleepShownAt = 0;
+const SECTIONS = ['idle','book','gate','reading','prep','sleep','urgent','down','morning','settings'];
+function show(name){
+  SECTIONS.forEach(s => $('s-'+s).hidden = s !== name);
+  document.body.classList.toggle('gray', name==='book' || name==='gate' || name==='prep');
+  document.body.classList.toggle('dark', name==='sleep' || name==='urgent' || name==='down');
+  document.querySelector('meta[name=theme-color]').content = (name==='sleep'||name==='urgent'||name==='down') ? '#000000' : '#f4efe6';
+}
+
+function morningDue(){
+  const d = now(), t = minOf(d);
+  if (t < WAKE || t >= 12*60) return null;
+  const y = new Date(d.getFullYear(), d.getMonth(), d.getDate()-1);
+  const key = ymd(y);
+  if (!DAYS.includes(y.getDay()) || S.morningSeen === key || !lastSeen(key)) return null;
+  return key;
+}
+
+function tick(){
+  applyPending();
+  const d = now(), m = mode(d);
+  const clock = hm(minOf(d));
+
+  if (overlay === 'settings'){ renderSettings(); return; }
+  if (overlay === 'gate'){
+    const left = Math.max(0, GATE_WAIT - Math.floor((Date.now()-gateStart)/1000));
+    $('gate-count').textContent = left || '·';
+    $('gate-go').disabled = left > 0;
+    return;
+  }
+  if (overlay === 'reading'){
+    $('read-timer').textContent = mmss(Math.floor((Date.now()-readStart)/1000)); return;
+  }
+  if (overlay === 'urgent'){
+    const left = Math.ceil((urgentUntil - Date.now())/1000);
+    if (left <= 0){ finishUrgent(); return; }
+    $('urgent-timer').textContent = mmss(left); return;
+  }
+  if (overlay === 'down'){ return; }
+
+  const mk = morningDue();
+  if (mk && overlay !== 'morning'){ overlay = 'morning'; renderMorning(mk); }
+  if (overlay === 'morning'){ show('morning'); return; }
+
+  if (m === 'idle'){
+    show('idle');
+    const day = d.getDay();
+    const isWk = DAYS.includes(day);
+    $('idle-title').textContent = (isWk ? '아직 저녁 전이에요' : WD[day] + '요일 · 평일');
+    const nextIn = nextTrigger(d);
+    $('idle-sub').textContent = nextIn;
+    $('st-streak').textContent = streak();
+    $('st-read').textContent = weekReadMin();
+  }
+  else if (m === 'book'){ show('book'); $('book-clock').textContent = clock; }
+  else if (m === 'prep'){ show('prep'); $('prep-clock').textContent = clock; renderPrep(); }
+  else {
+    show('sleep');
+    const mins = (WAKE - minOf(d) + 1440) % 1440;
+    $('sleep-hours').textContent = '지금 자면 ' + (Math.floor(mins/60)) + '시간 ' + (mins%60 ? (mins%60)+'분' : '') + ' 잘 수 있어요';
+    $('sleep-sub').textContent = '아침 알람은 ' + hm(WAKE) + ' 한 번만 울립니다.';
+    const waited = Math.floor((Date.now()-sleepShownAt)/1000);
+    const left = Math.max(0, URGENT_WAIT - waited);
+    const b = $('sleep-urgent');
+    b.disabled = left > 0;
+    b.textContent = '급한 일 5분' + (left ? ' (' + left + ')' : '');
+  }
+}
+
+function nextTrigger(d){
+  // 다음 금/토/일 book 시작까지
+  for (let i=0; i<8; i++){
+    const c = new Date(d.getFullYear(), d.getMonth(), d.getDate()+i, 0, S.times.book);
+    if (DAYS.includes(c.getDay()) && c > d){
+      const diff = Math.round((c - d)/60000);
+      const h = Math.floor(diff/60), mm = diff%60;
+      return '다음 책 읽는 시간까지 ' + (h ? h+'시간 ' : '') + mm + '분 · ' + WD[c.getDay()] + '요일 ' + hm(S.times.book);
+    }
+  }
+  return '';
+}
+
+/* ---------- 렌더 ---------- */
+function renderPrep(){
+  const key = nightKey(now().getTime());
+  const done = S.prep[key] || [];
+  const ul = $('prep-list');
+  if (ul.dataset.key !== key + ':' + done.join()){
+    ul.dataset.key = key + ':' + done.join();
+    ul.innerHTML = '';
+    PREP_ITEMS.forEach((t,i) => {
+      const li = document.createElement('li');
+      li.className = done.includes(i) ? 'on' : '';
+      li.innerHTML = '<span class="box">✓</span><span></span>';
+      li.lastChild.textContent = t;
+      li.onclick = () => { const a = (S.prep[key]||[]).slice(); const j = a.indexOf(i); j<0 ? a.push(i) : a.splice(j,1); S.prep[key]=a; save(); tick(); };
+      ul.appendChild(li);
+    });
+  }
+}
+function renderMorning(key){
+  const ls = lastSeen(key);
+  const when = new Date(ls);
+  const ok = kept(key);
+  $('mo-last').textContent = hm(minOf(when));
+  const n = streak();
+  $('mo-streak').textContent = n;
+  $('morning-title').textContent = ok ? '밤을 지켰어요' : '어젯밤은 길었네요';
+  $('morning-sub').textContent = ok
+    ? n + '일째 이어지고 있어요.'
+    : '괜찮아요. 오늘 밤 다시 시작하면 됩니다.';
+  $('morning-ok').onclick = () => { S.morningSeen = key; save(); overlay = null; tick(); };
+}
+function renderSettings(){
+  show('settings');
+  const locked = isNightLocked();
+  $('set-lock').hidden = !locked;
+  $('set-save').disabled = locked;
+  $('set-save').style.opacity = locked ? .35 : 1;
+  const p = S.pending;
+  $('set-pending').innerHTML = p
+    ? '<div class="pending">대기 중: 책 ' + hm(p.times.book) + ' · 준비 ' + hm(p.times.prep) + ' · 취침 ' + hm(p.times.sleep) +
+      '<br>' + new Date(p.at).toLocaleString('ko-KR',{month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'}) + '부터 적용</div>'
+    : '';
+}
+
+/* ---------- 동작 ---------- */
+function goDown(){
+  const k = nightKey(now().getTime());
+  S.downs[k] = now().getTime(); logVisit(); save();
+  overlay = 'down';
+  $('down-msg').textContent = '잘 자요. ' + hm(WAKE) + '에 만나요.';
+  show('down');
+}
+function finishUrgent(){ goDown(); }
+
+function startReading(){ readStart = Date.now(); overlay = 'reading'; show('reading'); tick(); }
+function stopReading(){
+  const sec = Math.floor((Date.now()-readStart)/1000);
+  if (sec >= 10){ S.reads.push({ at: Date.now(), sec }); S.reads = S.reads.slice(-500); save(); }
+  overlay = null; tick();
+}
+
+$('idle-read').onclick = startReading;
+$('book-read').onclick = startReading;
+$('gate-read').onclick = startReading;
+$('read-stop').onclick = stopReading;
+$('book-yt').onclick = () => { gateStart = Date.now(); overlay = 'gate'; show('gate'); tick(); };
+$('gate-close').onclick = () => { overlay = null; tick(); };
+$('gate-go').onclick = () => { overlay = null; window.open('https://www.youtube.com','_blank'); tick(); };
+$('sleep-down').onclick = goDown;
+$('sleep-urgent').onclick = () => { urgentUntil = Date.now() + URGENT_LEN*1000; S.urgent.push(now().getTime()); save(); overlay = 'urgent'; show('urgent'); tick(); };
+$('urgent-done').onclick = finishUrgent;
+$('s-down').onclick = () => { overlay = null; sleepShownAt = Date.now(); logVisit(); tick(); };
+
+document.querySelectorAll('[data-open=settings]').forEach(b => b.onclick = () => {
+  const T = S.times; $('in-book').value = hm(T.book); $('in-prep').value = hm(T.prep); $('in-sleep').value = hm(T.sleep);
+  $('set-err').textContent = ''; overlay = 'settings'; tick();
+});
+$('set-back').onclick = () => { overlay = null; tick(); };
+$('set-save').onclick = () => {
+  if (isNightLocked()) return;
+  const t = { book: parseHM($('in-book').value), prep: parseHM($('in-prep').value), sleep: parseHM($('in-sleep').value) };
+  if ([t.book,t.prep,t.sleep].some(Number.isNaN)) { $('set-err').textContent = '시간을 모두 입력해 주세요.'; return; }
+  if (!(t.book < t.prep && t.prep < t.sleep)) { $('set-err').textContent = '순서는 책 → 잘 준비 → 잘 시간이어야 해요.'; return; }
+  if (t.sleep > 23*60+59 || t.book < 17*60) { $('set-err').textContent = '책 읽는 시간은 17시 이후, 잘 시간은 자정 전이어야 해요.'; return; }
+  if (t.book===S.times.book && t.prep===S.times.prep && t.sleep===S.times.sleep){ $('set-err').textContent = '바뀐 게 없어요.'; return; }
+  S.pending = { times: t, at: now().getTime() + 24*3600e3 }; save();
+  $('set-err').textContent = '';
+  tick();
+};
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden){
+    logVisit();
+    if (overlay === 'down'){ /* 다시 켠 것 → 잘 시간 화면으로 */ overlay = null; sleepShownAt = Date.now(); }
+    tick();
+  }
+});
+
+/* ---------- 시작 ---------- */
+sleepShownAt = Date.now();
+logVisit();
+tick();
+setInterval(tick, 1000);
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
